@@ -1,0 +1,17 @@
+# WRDS data is licensed to UMass: never commit it
+data/
+raw/
+*.csv
+*.parquet
+*.pkl
+
+.venv/
+__pycache__/
+.DS_Store
+data_*/
+
+# local folders not for the public repo
+legacy/
+explore/
+.claude/
+*.npz
