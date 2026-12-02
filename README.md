@@ -17,8 +17,14 @@ The monthly version does hold up. Across about 2,200 US stocks a month from 2005
 return follows last month's returns of its industry peers (t = 3.76) and of its real supply-chain partners
 (t = 3.19), and supply-chain links add information beyond both industry and price-similarity graphs (t = 2.48,
 beats all 200 placebo graphs). The effect is concentrated in smaller stocks, has weakened since 2015, and is
-roughly breakeven after trading costs in recent years. A GNN gives the strongest out-of-sample predictions, but
-does not beat a well-built linear model by our pre-registered margin.
+roughly breakeven after trading costs in recent years.
+
+GNN v2, a relational graph attention network over five link types with richer stock features and a ranking loss,
+more than doubles the first model's out-of-sample rank IC (0.035, t = 4.85) and beats a linear model on the
+same features (t = 2.68). It does not beat the same network without the graph (t = 0.56), so most of the gain
+comes from the features. Its top-decile long-only portfolio beats the equal-weighted universe (Sharpe 0.70 vs
+0.60, smaller drawdown) but trails SPY in a large-cap decade; the market-neutral version gained 40% in 2022 but
+its factor-adjusted alpha (t = 1.55) misses our pre-registered bar.
 
 ## Results at a glance
 
@@ -32,7 +38,10 @@ does not beat a well-built linear model by our pre-registered margin.
 | Do supply-chain links add beyond industry and price graphs? | Yes | t 2.48, beats 100% of 200 placebo graphs |
 | Is it tradeable after costs? | Barely, and not since 2015 | 0.56%/month gross, about 0.00% net in 2015-2025 |
 | Does holding 3 months fix the costs? (pre-registered) | Helps, not significant | net Sharpe 0.25 to 0.39, net t 1.71 (needed > 2) |
-| Does a GNN beat a linear model? | Not by our margin | GNN rank IC t 3.31; vs linear network model t 1.54 (needed > 2) |
+| Does a GNN beat a linear model? (v1) | Not by our margin | GNN rank IC t 3.31; vs linear network model t 1.54 (needed > 2) |
+| Does GNN v2 beat a linear model on the same features? | Yes | rank IC 0.035 (t 4.85); vs linear t 2.68 |
+| Does the graph add beyond the features? (v2) | No | GNN v2 vs same network without graph: t 0.56 |
+| Is the GNN v2 portfolio profitable after costs? | Partly | long-only Sharpe 0.70 vs equal-weight 0.60 (SPY 0.92); long-short alpha t 1.55 |
 | Does Revere date links before they were public? (NVIDIA check) | No sign of it | 10 of 12 start dates on or after NVIDIA's first 10-K mention |
 
 "Beats random graphs" means the real graph's result is compared with the same test run on graphs where the
@@ -211,6 +220,48 @@ search). In 10 of 12 cases Revere's date is on or after the 10-K, often by month
 dates (Amazon 2014, Oracle 2010) are consistent with Revere also reading press releases and partners' filings.
 Details: [reports/nvda_revere_spotcheck.md](reports/nvda_revere_spotcheck.md).
 
+### 7. GNN v2 and a full portfolio backtest
+
+Design, benchmarks and success bars were written down before running
+([reports/gnn_v2_preregistration.md](reports/gnn_v2_preregistration.md)).
+
+**Model.** Nine features per stock (last-month return, 3/6/12-month momentum, 12-month volatility, size,
+turnover, book-to-market from Compustat used only after it was reported). Five link types: customers, suppliers
+and competitors (FactSet Revere, weighted by revenue share where reported), price-similar stocks, and industry.
+Two relational graph-attention layers (attention over neighbors within each link type, then over link types),
+trained in PyTorch to maximize the monthly rank correlation with next-month returns, retrained every year
+2010-2025, five seeds averaged. Benchmarks on the same splits: a linear model on the same features, the same
+network without the graph (MLP), GNN v1, and 12-month momentum.
+
+| Model (2010-2025) | Mean rank IC | t |
+|---|---|---|
+| **GNN v2** | **0.035** | **4.85** |
+| MLP, no graph | 0.031 | 3.62 |
+| Linear, same features | 0.025 | 3.48 |
+| GNN v1 | 0.015 | 3.31 |
+| 12-month momentum | 0.010 | 1.18 |
+
+Pre-registered tests: GNN v2 beats the linear model (t 2.68, met) and GNN v1 (t 2.93), but not the same network
+without the graph (t 0.56, not met).
+
+![Rank IC of GNN v2 and benchmarks](reports/figures/v2_ic.png)
+
+**Portfolios** (decile portfolios held 3 months, 10 bp per trade, February 2010 to December 2025):
+
+| Long-only | Total | Ann. | Sharpe | Max DD | Calmar |
+|---|---|---|---|---|---|
+| GNN v2 top decile | +542% | 12.4% | 0.70 | -25.7% | 0.48 |
+| Equal-weight universe | +455% | 11.4% | 0.60 | -29.9% | 0.38 |
+| SPY | +747% | 14.4% | 0.92 | -23.9% | 0.60 |
+| 60/40 | +347% | 9.9% | 0.96 | -20.5% | 0.48 |
+
+![Long-only growth of $1](reports/figures/v2_longonly_wealth.png)
+
+The market-neutral long-short version earns 0.40%/month net and gained 40% in the 2022 rate hikes, but its
+Fama-French 5-factor + momentum alpha (0.32%/month, t 1.55) misses the pre-registered t > 2.
+
+![Long-short growth of $1 by model](reports/figures/v2_longshort_wealth.png)
+
 ## How we kept the tests honest
 
 - **Point in time.** Every link is used only while active; quarterly and monthly graph snapshots contain only
@@ -242,6 +293,9 @@ nm_pull.py, nm_build.py      network momentum: broad CRSP universe, Revere by CU
 nm_tests.py, nm_extra.py     Fama-MacBeth, deciles, placebos, turnover and costs
 nm_turnover.py               lower-turnover test (3-month holding, smoothed signal)
 nm_gnn.py                    SIGN-style relational GNN vs linear benchmarks, walk-forward
+nm_pull2.py, nm_build2.py    GNN v2 data: volume, book equity, factors, ETFs; features and typed links
+nm_gnn2.py                   GNN v2 (PyTorch relational graph attention) vs benchmarks
+nm_portfolio.py, nm_facts.py portfolio backtest vs SPY / 60-40 / equal-weight; numbers for the deck
 reports/                     pre-registrations, NVIDIA spot-check, results PDF, charts and their build scripts
 ```
 
