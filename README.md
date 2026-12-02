@@ -23,8 +23,8 @@ The final GNN, a relational graph attention network over five link types with ri
 loss, more than doubles the out-of-sample rank IC of our first, simpler GNN (0.035, t = 4.85) and beats a linear model on the
 same features (t = 2.68). It does not beat the same network without the graph (t = 0.56), so most of the gain
 comes from the features. Its top-decile long-only portfolio beats the equal-weighted universe (Sharpe 0.70 vs
-0.60, smaller drawdown) but trails SPY in a large-cap decade; the market-neutral version gained 40% in 2022 but
-its factor-adjusted alpha (t = 1.55) misses our pre-registered bar.
+0.60, smaller drawdown) but trails SPY in a large-cap decade, and its return is explained by market and size
+exposure; the market-neutral version's factor-adjusted alpha (t = 1.55) misses our pre-registered bar.
 
 ## Results at a glance
 
@@ -247,14 +247,12 @@ Pre-registered tests: the GNN beats the linear model (t 2.68, met), but not the 
 
 **Portfolios** (decile portfolios held 3 months, 10 bp per trade, February 2010 to December 2025):
 
-| Long-only | Total | Ann. | Sharpe | Max DD | Calmar |
+| Long-only | Ann. return | Volatility | Sharpe | Max DD | Calmar |
 |---|---|---|---|---|---|
-| GNN top decile | +542% | 12.4% | 0.70 | -25.7% | 0.48 |
-| Equal-weight universe | +455% | 11.4% | 0.60 | -29.9% | 0.38 |
-| SPY | +747% | 14.4% | 0.92 | -23.9% | 0.60 |
-| 60/40 | +347% | 9.9% | 0.96 | -20.5% | 0.48 |
-
-![Long-only growth of $1](reports/figures/v2_longonly_wealth.png)
+| GNN top decile | 12.4% | 16.8% | 0.70 | -25.7% | 0.48 |
+| Equal-weight universe | 11.4% | 18.8% | 0.60 | -29.9% | 0.38 |
+| SPY | 14.4% | 14.3% | 0.92 | -23.9% | 0.60 |
+| 60/40 | 9.9% | 8.8% | 0.96 | -20.5% | 0.48 |
 
 Where the long-only return comes from: a Fama-French regression explains 90% of it with market exposure (0.97)
 and a tilt toward smaller stocks (0.46); the remaining alpha is about zero (-0.08%/month, t -0.61). The portfolio
@@ -262,7 +260,7 @@ holds about 230 stocks from every sector each month (only 2.6% semiconductors), 
 2010-2025 market, not the chip stocks from the first phase. Stock-picking skill shows in the rank IC and the
 long-short portfolio rather than in the long-only total.
 
-The market-neutral long-short version earns 0.40%/month net and gained 40% in the 2022 rate hikes, but its
+The market-neutral long-short version earns 0.40%/month net and made money in the 2022 sell-off, but its
 Fama-French 5-factor + momentum alpha (0.32%/month, t 1.55) misses the pre-registered t > 2.
 
 ![Long-short growth of $1 by model](reports/figures/v2_longshort_wealth.png)

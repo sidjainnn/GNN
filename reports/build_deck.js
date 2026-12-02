@@ -212,13 +212,13 @@ const yesno = (b) => (b ? "met" : "not met");
 
 // 10. Performance summary ---------------------------------------------------------------------------
 {
-  const s = base("Performance Summary", `Long-only top decile, out of sample ${F.period[0]} – ${F.period[1]}, net of costs`,
-    "Long-only portfolios of the GNN's top-ranked stocks, held three months, after costs. Read against both SPY and the equal-weighted universe: small and mid caps behaved very differently from SPY in this period, which says nothing about the model. Where the long-only return comes from: market exposure 0.97 and a size tilt 0.46 explain 90% of it; its factor-adjusted alpha is about zero (−0.08% a month, t −0.61). It holds about 230 stocks across all sectors, only 2.6% semiconductors. The stock-picking skill shows up in the long-short version and the rank IC, not in the long-only total return.");
-  stat(s, 0.4, 1.4, 2.95, pct(g.total, 0), "Total Return", `vs SPY ${pct(spy.total, 0)} · EW ${pct(ew.total, 0)}`);
-  stat(s, 3.5, 1.4, 2.95, g.sharpe.toFixed(2), "Sharpe Ratio", `vs SPY ${spy.sharpe.toFixed(2)} · EW ${ew.sharpe.toFixed(2)}`);
-  stat(s, 6.6, 1.4, 2.95, g.calmar.toFixed(2), "Calmar Ratio", `vs SPY ${spy.calmar.toFixed(2)} · EW ${ew.calmar.toFixed(2)}`);
-  const r = (n, k) => [n, pct(lo[k].total, 0), pct0(lo[k].ann), lo[k].sharpe.toFixed(2), pct0(lo[k].maxdd), lo[k].calmar.toFixed(2)];
-  table(s, [["Strategy", "Total Return", "Ann. Return", "Sharpe", "Max DD", "Calmar"], r("GNN top decile", "LO GNN v2"),
+  const s = base("Risk-Adjusted Performance", `Long-only top decile vs benchmarks, out of sample ${F.period[0]} – ${F.period[1]}, net of costs`,
+    "We report risk-adjusted numbers, not total returns: any long-only stock portfolio rose a lot in 2010-2025, so total return says little about the model. A Fama-French regression explains 90% of the long-only portfolio with market exposure (0.97) and a tilt to smaller stocks (0.46); its factor-adjusted alpha is about zero (−0.08% a month, t −0.61). It holds about 230 stocks across all sectors, only 2.6% semiconductors. The model's skill shows in the ranking accuracy and the market-neutral long-short portfolio.");
+  stat(s, 0.4, 1.4, 2.95, g.sharpe.toFixed(2), "Sharpe Ratio", `equal-weight ${ew.sharpe.toFixed(2)} · SPY ${spy.sharpe.toFixed(2)}`);
+  stat(s, 3.5, 1.4, 2.95, pct0(g.maxdd), "Max Drawdown", `equal-weight ${pct0(ew.maxdd)} · SPY ${pct0(spy.maxdd)}`);
+  stat(s, 6.6, 1.4, 2.95, `t ${n2(F.lo_alpha.t)}`, "Long-Only Alpha", "≈ 0 after 6 factors: returns are market + size");
+  const r = (n, k) => [n, pct0(lo[k].ann), pct0(lo[k].vol), lo[k].sharpe.toFixed(2), pct0(lo[k].maxdd), lo[k].calmar.toFixed(2)];
+  table(s, [["Strategy", "Ann. Return", "Volatility", "Sharpe", "Max DD", "Calmar"], r("GNN top decile", "LO GNN v2"),
             r("Momentum top decile", "LO Momentum 12-2"), r("Linear top decile", "LO Linear same features"), r("Equal-weight universe", "Equal-weight universe"),
             r("SPY", "SPY"), r("60/40", "60/40")], 0.4, 2.85, 9.2, [2.3, 1.4, 1.4, 1.3, 1.4, 1.4], { size: 11, rowH: 0.28, boldRow: 1 });
 }
@@ -237,14 +237,21 @@ const yesno = (b) => (b ? "met" : "not met");
 // 12. Regimes ---------------------------------------------------------------------------------------
 {
   const reg = F.regimes, keys = ["2010-2014", "2015-2019", "COVID crash", "COVID recovery", "2021", "2022 rate hikes", "2023-2025"];
-  const best = "2022 rate hikes";
-  const s = base("Regime Breakdown", "Where the GNN portfolio earned its keep, and where it didn’t",
-    `Returns by market period, compounded, net of costs. The long-short column is market-neutral. In the 2022 rate hikes the long-short portfolio gained while the market fell; it gave some of that back in the 2020 recovery and 2023-2025, when speculative stocks rallied.`);
-  const rows = [["Regime", "GNN long-only", "GNN long-short", "Equal-wt", "SPY"]].concat(keys.map((k) =>
-    [k, pct0(reg[k]["LO GNN v2"]), pct0(reg[k]["LS GNN v2"]), pct0(reg[k]["Equal-weight universe"]), pct0(reg[k]["SPY"])]));
-  table(s, rows, 0.4, 1.4, 5.85, [1.65, 1.15, 1.15, 0.95, 0.95], { size: 11, rowH: 0.36 });
-  panel(s, 6.45, 1.4, 3.15, 3.5, "2022 Rate Hikes", "Market-neutral version paid off when it mattered", pct(reg[best]["LS GNN v2"]), "GNN long-short return in 2022",
-        `Long-only ${pct0(reg[best]["LO GNN v2"])} vs SPY ${pct0(reg[best]["SPY"])} and equal-weight ${pct0(reg[best]["Equal-weight universe"])}`);
+  const won = keys.filter((k) => reg[k]["LO GNN v2"] > reg[k]["Equal-weight universe"]).length;
+  const s = base("Regime Breakdown", "Long-only GNN relative to the equal-weight universe, and the market-neutral version, by period",
+    `By market period, net of costs. Long-only is shown relative to the equal-weighted universe so the market's own move is taken out; long-short as its average monthly return. The long-short portfolio is market-neutral: it lost when speculative stocks rallied (2020 recovery, 2023-2025) and gained in the 2022 sell-off. We don't claim a regime edge from seven periods.`);
+  const pp = (x) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(1)} pp`;
+  const nmon = { "2010-2014": 60, "2015-2019": 60, "COVID crash": 2, "COVID recovery": 9, "2021": 12, "2022 rate hikes": 12, "2023-2025": 36 };
+  const mo = (x, k) => pct2(Math.pow(1 + x, 1 / nmon[k]) - 1);
+  const rows = [["Regime", "Long-only vs equal-wt", "Long-short / month"]].concat(keys.map((k) =>
+    [k, pp(reg[k]["LO GNN v2"] - reg[k]["Equal-weight universe"]), mo(reg[k]["LS GNN v2"], k)]));
+  table(s, rows, 0.4, 1.4, 5.85, [2.05, 1.9, 1.9], { size: 11, rowH: 0.36 });
+  s.addShape(pres.shapes.RECTANGLE, { x: 6.45, y: 1.4, w: 3.15, h: 3.5, fill: { color: M }, line: { color: INK, width: 1 } });
+  txt(s, "Takeaway", { x: 6.45, y: 1.55, w: 3.15, h: 0.35, fontSize: 14, bold: true, color: W, align: "center" });
+  txt(s, `${won} of ${keys.length}`, { x: 6.45, y: 2.0, w: 3.15, h: 0.85, fontSize: 44, bold: true, color: W, align: "center", valign: "middle" });
+  txt(s, "periods where the long-only GNN beat the equal-weight universe", { x: 6.6, y: 2.9, w: 2.85, h: 0.6, fontSize: 11.5, color: ROSE, align: "center" });
+  s.addShape(pres.shapes.RECTANGLE, { x: 7.0, y: 3.6, w: 2.05, h: 0.03, fill: { color: ROSE }, line: { color: ROSE, width: 0 } });
+  txt(s, "Consistent but small. The long-short side loses in speculative rallies.", { x: 6.6, y: 3.75, w: 2.85, h: 0.9, fontSize: 11, color: ROSE, align: "center" });
 }
 
 // 13. Drawdown --------------------------------------------------------------------------------------
