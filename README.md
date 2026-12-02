@@ -31,7 +31,9 @@ does not beat a well-built linear model by our pre-registered margin.
 | Do partners' returns predict next month's return? (2,200 stocks/month) | Yes | industry t 3.76, supply chain t 3.19 |
 | Do supply-chain links add beyond industry and price graphs? | Yes | t 2.48, beats 100% of 200 placebo graphs |
 | Is it tradeable after costs? | Barely, and not since 2015 | 0.56%/month gross, about 0.00% net in 2015-2025 |
+| Does holding 3 months fix the costs? (pre-registered) | Helps, not significant | net Sharpe 0.25 to 0.39, net t 1.71 (needed > 2) |
 | Does a GNN beat a linear model? | Not by our margin | GNN rank IC t 3.31; vs linear network model t 1.54 (needed > 2) |
+| Does Revere date links before they were public? (NVIDIA check) | No sign of it | 10 of 12 start dates on or after NVIDIA's first 10-K mention |
 
 "Beats random graphs" means the real graph's result is compared with the same test run on graphs where the
 companies are randomly relabeled. A real effect should beat at least 95% of them.
@@ -90,6 +92,8 @@ UCTT, ICHR, ACLS, CAMT, AEHR, PLAB): 39 firms, 1,514 announcements, 319 supplier
 | Chip-to-chip links only, same-group | 0.078 (1.94) | 96.8% |
 | Chip news to customers, same-group | 0.088 (1.43) | 87.6% |
 | Small suppliers and chips, same-group | t -0.94 to -1.16 | 12% to 15% |
+
+![Share of random graphs the real graph beats, for each earnings-propagation test](reports/figures/earnings_placebo.png)
 
 The "same-group" comparison matters: chip earnings move all of big tech, linked or not. Comparing linked
 customers only with unlinked customers (and chips with chips) removes that group co-movement, and the
@@ -155,6 +159,8 @@ each month.
 | Learned (correlation) | +0.06% | 1.00 | 100% |
 | **Economic, controlling for industry and learned** | **+0.10%** | **2.48** | **100%** |
 
+![Fama-MacBeth t-statistics for each graph signal](reports/figures/nm_tstats.png)
+
 Both pre-registered criteria were met: the base effect replicates, and real supply-chain links carry
 information beyond industry codes and price-similarity graphs.
 
@@ -164,6 +170,12 @@ information beyond industry codes and price-similarity graphs.
 - Top-minus-bottom decile portfolio on the economic signal: 0.56%/month before costs (t 2.55), but turnover is
   84% per month, so net returns are 0.39%, 0.22% and -0.12% per month at 5, 10 and 20 bp per trade. In
   2015-2025 the net return at 10 bp is 0.00%.
+- **Lower-turnover test (pre-registered).** Holding each decile portfolio for 3 months (overlapping, one third
+  rebalanced each month) cuts trading by about two thirds and raises the net Sharpe ratio from 0.25 to 0.39, but
+  the net return is still not significant (0.25%/month, t 1.71; the bar was t > 2). A signal smoothed over
+  3 months looks better (Sharpe 0.44, t 1.90) but was a secondary test, so we do not claim it.
+
+![Net Sharpe ratios for monthly and lower-turnover versions](reports/figures/turnover.png)
 
 **GNN vs linear models** (walk-forward, test years 2010-2025, trained only on earlier months)
 
@@ -177,10 +189,27 @@ small neural network with a linear skip connection, written in numpy.
 | Linear model, same inputs as GNN | 0.0133 (2.51) | 0.51 | 0.28 | 69% |
 | **GNN** | **0.0151 (3.31)** | 0.49 | 0.25 | 69% |
 
+![Mean monthly rank IC with 95% intervals for each model](reports/figures/gnn_ic.png)
+
 The GNN has the best and most stable predictions (still t 2.75 in 2015-2025), but it beats the linear network
 model with t 1.54, short of the pre-registered t > 2. A linear model given the same graph inputs does almost
 as well (t 0.72 between them), so most of the gain comes from using more of the graph rather than from the
 neural network itself.
+
+![Cumulative long-short returns after costs for each model](reports/figures/gnn_cumulative.png)
+
+After costs, a strategy using only each stock's own features loses 62% over 2010-2025, while the models with
+graph inputs gain about 40%, mostly after 2020.
+
+![Three-year rolling rank IC, GNN vs linear network model](reports/figures/gnn_rolling_ic.png)
+
+### 6. Checking the data for look-ahead
+
+FactSet Revere could leak information if it dated a relationship before it was public. We compared the first
+Revere start date of 12 NVIDIA links with the first NVIDIA 10-K that names the partner (SEC EDGAR full-text
+search). In 10 of 12 cases Revere's date is on or after the 10-K, often by months or years; the two earlier
+dates (Amazon 2014, Oracle 2010) are consistent with Revere also reading press releases and partners' filings.
+Details: [reports/nvda_revere_spotcheck.md](reports/nvda_revere_spotcheck.md).
 
 ## How we kept the tests honest
 
@@ -211,8 +240,9 @@ step10-19_*.py               baseline model and backtest, follow-up hypotheses, 
 gnn.py                       two-layer GraphSAGE-style GNN in numpy (volatility horse race)
 nm_pull.py, nm_build.py      network momentum: broad CRSP universe, Revere by CUSIP, monthly graphs
 nm_tests.py, nm_extra.py     Fama-MacBeth, deciles, placebos, turnover and costs
+nm_turnover.py               lower-turnover test (3-month holding, smoothed signal)
 nm_gnn.py                    SIGN-style relational GNN vs linear benchmarks, walk-forward
-reports/                     pre-registrations, results PDF and its build script
+reports/                     pre-registrations, NVIDIA spot-check, results PDF, charts and their build scripts
 ```
 
 ## Running it

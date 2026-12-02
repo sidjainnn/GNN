@@ -100,3 +100,11 @@ Test years 2010-2025 (191 months), expanding window.
 **Primary criterion NOT MET:** GNN vs L1 rank IC, DM t 1.54 (needed > 2). GNN vs L2 (same inputs, linear):
 t 0.72, so the nonlinear network adds little; most of its edge comes from the richer graph inputs (all three
 neighbor features and 2-hop averages). 2015-2025: GNN IC 0.0150 (t 2.75) vs L1 0.0082 (t 1.06), DM t 1.36.
+
+## Lower-turnover test (pre-registered 2026-12-02, before running)
+Question: can the economic-link signal be traded after costs if positions are held longer?
+- Primary: economic signal, decile long-short, equal-weighted, each month's portfolio held for 3 months
+  (overlapping portfolios, one third rebalanced each month; Jegadeesh-Titman). Measured turnover; net at
+  10 bp per side. Success = net mean > 0 with NW t > 2 over 2005-2025, reported with 2015-2025 separately.
+- Secondary (reported, not used to claim success): (a) the same with the signal smoothed as the average of the
+  last 3 months' economic signal, rebalanced monthly; (b) the GNN's walk-forward predictions held 3 months.
