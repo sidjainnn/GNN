@@ -19,6 +19,10 @@ H, MAXEP, LR, SEEDS = 32, 60, 1e-3, 5
 
 idx = pd.read_csv(V2 / "index.csv", dtype={"month": str})
 MONTHS = list(idx.month)
+ALPHA = "--target" in sys.argv and sys.argv[sys.argv.index("--target") + 1] == "alpha"
+if ALPHA:   # factor- and industry-adjusted next-month returns (nm_alpha_target.py)
+    _at = pd.read_csv(ROOT / "alpha_target.csv", dtype={"month": str})
+    AT = {m: g.set_index("permno").alpha_next for m, g in _at.groupby("month")}
 
 
 def load(m):
@@ -30,7 +34,10 @@ def load(m):
     codes, inv = torch.unique(d["sic"], return_inverse=True)
     d["ind_inv"], d["ind_cnt"] = inv, torch.bincount(inv).float()
     d["ind_ok"] = (d["ind_cnt"][inv] > 1) & (d["sic"] >= 0)
-    y = d["y"].clone(); ok = ~torch.isnan(y)
+    y = d["y"].clone()
+    if ALPHA:
+        y = torch.tensor(AT[m].reindex(z["permno"]).values.astype(np.float32)) if m in AT else torch.full_like(y, float("nan"))
+    ok = ~torch.isnan(y)
     rk = torch.zeros_like(y); rk[ok] = (torch.argsort(torch.argsort(y[ok])).float() + 1) / (ok.sum() + 1)
     d["target"] = torch.where(ok, torch.erfinv(2 * rk - 1) * 2 ** 0.5, torch.zeros_like(y))
     d["ok"] = ok
@@ -125,12 +132,12 @@ def train(months, epochs, seed, use_graph, val=None):
     curve = []
     for ep in range(epochs):
         net.train()
-        for m in rng.permutation(months):
+        for m in rng.permutation([m for m in months if DATA[m]["ok"].sum() >= 50]):
             opt.zero_grad(); loss = ic_loss(net(DATA[m]), DATA[m]); loss.backward(); opt.step()
         if val is not None:
             net.eval()
             with torch.no_grad():
-                curve.append(np.mean([-ic_loss(net(DATA[m]), DATA[m]).item() for m in val]))
+                curve.append(np.mean([-ic_loss(net(DATA[m]), DATA[m]).item() for m in val if DATA[m]["ok"].sum() >= 50]))
             if len(curve) - 1 - int(np.argmax(curve)) >= 10:   # stop after 10 epochs without improvement
                 break
     return net, curve
@@ -161,7 +168,7 @@ if "--time" in sys.argv:
 # ---------------- walk-forward ----------------
 if __name__ != "__main__":
     raise SystemExit
-PARTS = ROOT / "gnn2_parts"; PARTS.mkdir(exist_ok=True)
+PARTS = ROOT / ("gnn2a_parts" if ALPHA else "gnn2_parts"); PARTS.mkdir(exist_ok=True)
 YEARS = [int(y) for y in sys.argv[sys.argv.index("--years") + 1].split(",")] if "--years" in sys.argv else \
         ([] if "--combine" in sys.argv else list(range(2010, 2026)))
 if "--threads" in sys.argv:
@@ -173,7 +180,9 @@ for Y in YEARS:
     te = [m for m in MONTHS if m[:4] == str(Y)]
     va = [m for m in tr if m[:4] == str(Y - 1)]; inner = [m for m in tr if m not in va]
     preds = {}
-    for name, g in [("GNN v2", True), ("MLP no graph", False)]:
+    if ALPHA:
+        preds["MLP no graph"] = {m: np.full(len(DATA[m]["y"]), np.nan) for m in te}
+    for name, g in ([("GNN v2", True)] if ALPHA else [("GNN v2", True), ("MLP no graph", False)]):
         _, curve = train(inner, MAXEP, 0, g, val=va)
         ep = int(np.argmax(curve)) + 1
         nets = [train(tr, ep, s, g)[0] for s in range(SEEDS)]
@@ -194,6 +203,11 @@ for Y in YEARS:
 if "--combine" not in sys.argv:
     sys.exit()
 E = pd.concat([pd.read_csv(PARTS / f"{Y}.csv", dtype={"month": str}) for Y in range(2010, 2026)], ignore_index=True)
+if ALPHA:
+    E = E.merge(_at[["month", "permno", "alpha_next"]], on=["month", "permno"], how="left")
+    E.to_csv(ROOT / "gnn2a_preds.csv", index=False)
+    print("wrote gnn2a_preds.csv", len(E))
+    sys.exit()
 v1 = pd.read_csv(ROOT / "gnn_preds.csv", dtype={"month": str})[["month", "permno", "GNN", "L1 linear network"]] \
        .rename(columns={"GNN": "GNN v1", "L1 linear network": "Linear network (v1)"})
 E = E.merge(v1, on=["month", "permno"], how="left")

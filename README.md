@@ -263,6 +263,11 @@ long-short portfolio rather than in the long-only total.
 The market-neutral long-short version earns 0.40%/month net and made money in the 2022 sell-off, but its
 Fama-French 5-factor + momentum alpha (0.32%/month, t 1.55) misses the pre-registered t > 2.
 
+A follow-up written down in advance tried to raise that alpha: the GNN retrained to predict factor- and
+industry-adjusted returns, traded as an industry-neutral long-short with a buffer to cut trading. It still
+predicts adjusted returns (rank IC t 3.77), but its portfolio alpha fell to 0.14%/month (t 0.87), so the
+original GNN portfolio remains our best result.
+
 ![Long-short growth of $1 by model](reports/figures/v2_longshort_wealth.png)
 
 ## How we kept the tests honest
