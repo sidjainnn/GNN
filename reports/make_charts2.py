@@ -1,4 +1,4 @@
-"""Charts for GNN v2 and the portfolio backtest -> reports/figures/ (MAIF maroon palette).
+"""Charts for the GNN and the portfolio backtest -> reports/figures/ (MAIF maroon palette).
 Needs matplotlib. Reads data_nm/portfolio_series.csv and data_nm/gnn2_preds.csv."""
 from pathlib import Path
 import numpy as np, pandas as pd
@@ -42,7 +42,7 @@ def save(fig, name, note):
 
 
 # 1. long-only wealth
-lines = [("LO GNN v2", "GNN v2 top decile", MAROON, 2.8), ("Equal-weight universe", "Equal-weight universe", GRAY, 2.0),
+lines = [("LO GNN v2", "GNN top decile", MAROON, 2.8), ("Equal-weight universe", "Equal-weight universe", GRAY, 2.0),
          ("SPY", "SPY", DARK, 2.0), ("60/40", "60/40", GOLD, 2.0)]
 fig, ax = plt.subplots(figsize=(12, 6))
 items = []
@@ -56,7 +56,7 @@ endlabels(ax, items)
 save(fig, "v2_longonly_wealth.png", f"Long-only, equal-weighted, held 3 months, net of 10 bp per trade. {S.index[0]} to {S.index[-1]}.")
 
 # 2. long-short wealth by model
-ls = [("LS GNN v2", "GNN v2", MAROON, 2.8), ("LS Linear same features", "Linear, same features", GRAY, 2.0),
+ls = [("LS GNN v2", "GNN", MAROON, 2.8), ("LS Linear same features", "Linear, same features", GRAY, 2.0),
       ("LS MLP no graph", "MLP, no graph", ROSE, 2.0), ("LS Momentum 12-2", "12-month momentum", DARK, 2.0)]
 fig, ax = plt.subplots(figsize=(12, 6)); items = []
 for col, lab, c, lw in ls:
@@ -80,8 +80,8 @@ save(fig, "v2_drawdown.png", "Peak-to-trough decline of each strategy's value.")
 
 # 4. IC comparison (2010-2025 and 2015-2025)
 E = pd.read_csv(ROOT / "data_nm" / "gnn2_preds.csv", dtype={"month": str}).dropna(subset=["ret_next"])
-MODELS = [("GNN v2", MAROON), ("Linear same features", GRAY), ("MLP no graph", ROSE), ("GNN v1", "#7A7F80"),
-          ("Momentum 12-2", DARK)]
+MODELS = [("GNN v2", MAROON), ("Linear same features", GRAY), ("MLP no graph", ROSE), ("Momentum 12-2", DARK)]
+LABEL = {"GNN v2": "GNN", "Linear same features": "Linear, same features", "MLP no graph": "Same network, no graph", "Momentum 12-2": "12-month momentum"}
 ic = E.groupby("month").apply(lambda g: pd.Series({k: g[k].rank().corr(g.ret_next.rank()) for k, _ in MODELS}))
 
 
@@ -98,7 +98,7 @@ for ax, (title, sub) in zip(axes, [("2010-2025", ic), ("2015-2025", ic[ic.index 
         ax.errorbar(m * 100, y, xerr=1.96 * se * 100, fmt="o", color=c, ms=10, capsize=5, lw=2)
         ax.annotate(f"t {m / se:.1f}", (m * 100, y), xytext=(0, 12), textcoords="offset points", ha="center",
                     fontsize=12, color=INK2)
-    ax.axvline(0, color=INK2, lw=1); ax.set_yticks(range(len(MODELS)), [k for k, _ in MODELS][::-1])
+    ax.axvline(0, color=INK2, lw=1); ax.set_yticks(range(len(MODELS)), [LABEL[k] for k, _ in MODELS][::-1])
     ax.set_title(title, loc="left", fontsize=17, fontweight="bold", color=INK); ax.grid(axis="y", visible=False)
     ax.set_xlabel("Mean monthly rank IC (%), 95% interval")
 axes[1].tick_params(labelleft=False)

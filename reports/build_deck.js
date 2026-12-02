@@ -156,9 +156,9 @@ const yesno = (b) => (b ? "met" : "not met");
         "Beats 100% of 200 random graphs. Absent in large caps; weaker since 2015.");
 }
 
-// 7. GNN v2 architecture ----------------------------------------------------------------------------
+// 7. GNN architecture ----------------------------------------------------------------------------
 {
-  const s = base("GNN v2 Architecture", "Relational graph attention, trained directly to rank stocks",
+  const s = base("GNN Architecture", "Relational graph attention, trained directly to rank stocks",
     "Each stock starts with nine features. Two graph layers let it read its neighbors: attention decides which neighbors matter within each link type, and a second attention decides which link types matter for that stock. The output is a ranking score, trained with an information-coefficient loss.");
   const steps = [["Stock features", "9 inputs"], ["Encoder", "MLP → 32"], ["Neighbor attention", "within each link type"], ["Link-type attention", "learned per stock"], ["× 2 layers", "residual"], ["Rank score", "IC loss"]];
   const bw = 1.4, gap = 0.17;
@@ -195,17 +195,17 @@ const yesno = (b) => (b ? "met" : "not met");
     if (i < steps.length - 1) s.addShape(pres.shapes.LINE, { x: x + bw, y: 2.0, w: gap, h: 0, line: { color: M, width: 1.5, endArrowType: "triangle" } });
   });
   table(s, [["Benchmark", "What it isolates"], ["Linear model, same features", "Does the neural network add anything?"], ["MLP, no graph", "Does the graph add anything?"],
-            ["GNN v1 (simpler)", "Do attention and typed links help?"], ["12-month momentum", "Is it just ordinary momentum?"]],
+            ["12-month momentum", "Is it just ordinary momentum?"]],
         0.4, 2.8, 9.2, [3.4, 5.8], { size: 11.5, rowH: 0.36 });
 }
 
 // 9. Prediction quality -----------------------------------------------------------------------------
 {
-  const s = base("Prediction Quality", `GNN v2 rank IC ${(ic["GNN v2"].mean * 100).toFixed(2)}% (${tt(ic["GNN v2"].t)}), out of sample 2010 – 2025`,
+  const s = base("Prediction Quality", `GNN rank IC ${(ic["GNN v2"].mean * 100).toFixed(2)}% (${tt(ic["GNN v2"].t)}), out of sample 2010 – 2025`,
     `Rank IC is the correlation between predicted and actual next-month return rankings. Versus the linear model with the same features the difference has t ${n2(dm["Linear same features"])}; versus the MLP with no graph, t ${n2(dm["MLP no graph"])}. Our pre-registered bar was t above 2 for both.`);
-  img(s, "v2_ic.png", 0.4, 1.35, 6.3, 3.6, "Mean monthly rank IC with 95% intervals for GNN v2, linear, MLP, GNN v1 and momentum");
-  const rows = [["Test (2010–25)", "t", "Bar"], ["GNN v2 vs linear", n2(dm["Linear same features"]), yesno(p1)], ["GNN v2 vs MLP (no graph)", n2(dm["MLP no graph"]), yesno(p2)],
-                ["GNN v2 vs GNN v1", n2(dm["GNN v1"]), "—"], ["GNN v2 vs momentum", n2(dm["Momentum 12-2"]), "—"]];
+  img(s, "v2_ic.png", 0.4, 1.35, 6.3, 3.6, "Mean monthly rank IC with 95% intervals for the GNN, linear, MLP and momentum");
+  const rows = [["Test (2010–25)", "t", "Bar"], ["GNN vs linear", n2(dm["Linear same features"]), yesno(p1)], ["GNN vs same net, no graph", n2(dm["MLP no graph"]), yesno(p2)],
+                ["GNN vs momentum", n2(dm["Momentum 12-2"]), "—"]];
   table(s, rows, 6.85, 1.45, 2.8, [1.6, 0.55, 0.65], { size: 10.5, rowH: 0.34 });
   txt(s, "Bar = pre-registered criterion (t > 2), decided before running.", { x: 6.85, y: 3.35, w: 2.8, h: 0.6, fontSize: 10, color: GRAY });
 }
@@ -213,23 +213,23 @@ const yesno = (b) => (b ? "met" : "not met");
 // 10. Performance summary ---------------------------------------------------------------------------
 {
   const s = base("Performance Summary", `Long-only top decile, out of sample ${F.period[0]} – ${F.period[1]}, net of costs`,
-    "Long-only portfolios of the GNN's top-ranked stocks, held three months, after costs. Read against both SPY and the equal-weighted universe: small and mid caps behaved very differently from SPY in this period, which says nothing about the model.");
+    "Long-only portfolios of the GNN's top-ranked stocks, held three months, after costs. Read against both SPY and the equal-weighted universe: small and mid caps behaved very differently from SPY in this period, which says nothing about the model. Where the long-only return comes from: market exposure 0.97 and a size tilt 0.46 explain 90% of it; its factor-adjusted alpha is about zero (−0.08% a month, t −0.61). It holds about 230 stocks across all sectors, only 2.6% semiconductors. The stock-picking skill shows up in the long-short version and the rank IC, not in the long-only total return.");
   stat(s, 0.4, 1.4, 2.95, pct(g.total, 0), "Total Return", `vs SPY ${pct(spy.total, 0)} · EW ${pct(ew.total, 0)}`);
   stat(s, 3.5, 1.4, 2.95, g.sharpe.toFixed(2), "Sharpe Ratio", `vs SPY ${spy.sharpe.toFixed(2)} · EW ${ew.sharpe.toFixed(2)}`);
   stat(s, 6.6, 1.4, 2.95, g.calmar.toFixed(2), "Calmar Ratio", `vs SPY ${spy.calmar.toFixed(2)} · EW ${ew.calmar.toFixed(2)}`);
   const r = (n, k) => [n, pct(lo[k].total, 0), pct0(lo[k].ann), lo[k].sharpe.toFixed(2), pct0(lo[k].maxdd), lo[k].calmar.toFixed(2)];
-  table(s, [["Strategy", "Total Return", "Ann. Return", "Sharpe", "Max DD", "Calmar"], r("GNN v2 top decile", "LO GNN v2"),
+  table(s, [["Strategy", "Total Return", "Ann. Return", "Sharpe", "Max DD", "Calmar"], r("GNN top decile", "LO GNN v2"),
             r("Momentum top decile", "LO Momentum 12-2"), r("Linear top decile", "LO Linear same features"), r("Equal-weight universe", "Equal-weight universe"),
             r("SPY", "SPY"), r("60/40", "60/40")], 0.4, 2.85, 9.2, [2.3, 1.4, 1.4, 1.3, 1.4, 1.4], { size: 11, rowH: 0.28, boldRow: 1 });
 }
 
 // 11. Long-short ------------------------------------------------------------------------------------
 {
-  const s = base("Market-Neutral Long-Short", `GNN v2 net alpha ${(lsg.alpha * 100).toFixed(2)}% / month (${tt(lsg.alpha_t)}) after Fama-French 5 factors + momentum`,
+  const s = base("Market-Neutral Long-Short", `GNN net alpha ${(lsg.alpha * 100).toFixed(2)}% / month (${tt(lsg.alpha_t)}) after Fama-French 5 factors + momentum`,
     `Top minus bottom decile, held three months, net of costs. The alpha controls for market, size, value, profitability, investment and momentum. Pre-registered bar: alpha t above 2, ${yesno(p3)}.`);
   img(s, "v2_longshort_wealth.png", 0.4, 1.35, 5.9, 3.6, "Growth of $1 in each model's long-short portfolio, 2010-2025");
-  const rows = [["Model", "Net/mo", "Sharpe", "α t"]].concat(["GNN v2", "Linear same features", "MLP no graph", "GNN v1", "Momentum 12-2"].map((k) =>
-    [k.replace("Linear same features", "Linear").replace("MLP no graph", "MLP").replace("Momentum 12-2", "Momentum"), pct2(ls[k].mean), ls[k].sharpe.toFixed(2), n2(ls[k].alpha_t)]));
+  const rows = [["Model", "Net/mo", "Sharpe", "α t"]].concat(["GNN v2", "Linear same features", "MLP no graph", "Momentum 12-2"].map((k) =>
+    [k.replace("GNN v2", "GNN").replace("Linear same features", "Linear").replace("MLP no graph", "MLP").replace("Momentum 12-2", "Momentum"), pct2(ls[k].mean), ls[k].sharpe.toFixed(2), n2(ls[k].alpha_t)]));
   table(s, rows, 6.45, 1.45, 3.2, [1.15, 0.75, 0.65, 0.65], { size: 10.5, rowH: 0.32, boldRow: 1 });
   txt(s, "α t = t-statistic of the 6-factor alpha (Newey-West).", { x: 6.45, y: 3.55, w: 3.2, h: 0.5, fontSize: 10, color: GRAY });
 }
@@ -254,14 +254,14 @@ const yesno = (b) => (b ? "met" : "not met");
   img(s, "v2_drawdown.png", 0.4, 1.35, 6.3, 3.0, "Drawdown over time for the GNN long-only portfolio, SPY and 60/40");
   txt(s, "Calmar Ratio", { x: 6.9, y: 1.35, w: 2.7, h: 0.3, fontSize: 14, bold: true, color: M });
   txt(s, "Annualized return ÷ max drawdown", { x: 6.9, y: 1.65, w: 2.7, h: 0.25, fontSize: 10, color: GRAY });
-  const items = [["GNN v2", g.calmar], ["Momentum", mo.calmar], ["Equal-wt", ew.calmar], ["SPY", spy.calmar], ["60/40", sf.calmar]]
+  const items = [["GNN", g.calmar], ["Momentum", mo.calmar], ["Equal-wt", ew.calmar], ["SPY", spy.calmar], ["60/40", sf.calmar]]
     .sort((a, b) => b[1] - a[1]);
   const mx = Math.max(...items.map((i) => i[1]));
   items.forEach(([lab, v], i) => {
     const y = 2.0 + i * 0.5;
     txt(s, lab, { x: 6.9, y, w: 0.95, h: 0.35, fontSize: 11.5, valign: "middle" });
-    s.addShape(pres.shapes.RECTANGLE, { x: 7.85, y: y + 0.07, w: Math.max(0.05, 1.3 * v / mx), h: 0.22, fill: { color: lab === "GNN v2" ? M : LG }, line: { color: W, width: 0 } });
-    txt(s, v.toFixed(2), { x: 9.2, y, w: 0.45, h: 0.35, fontSize: 11.5, bold: lab === "GNN v2", align: "right", valign: "middle" });
+    s.addShape(pres.shapes.RECTANGLE, { x: 7.85, y: y + 0.07, w: Math.max(0.05, 1.3 * v / mx), h: 0.22, fill: { color: lab === "GNN" ? M : LG }, line: { color: W, width: 0 } });
+    txt(s, v.toFixed(2), { x: 9.2, y, w: 0.45, h: 0.35, fontSize: 11.5, bold: lab === "GNN", align: "right", valign: "middle" });
   });
   txt(s, `Max drawdown: GNN ${pct0(g.maxdd)} · SPY ${pct0(spy.maxdd)} · 60/40 ${pct0(sf.maxdd)}`, { x: 0.4, y: 4.5, w: 6.3, h: 0.35, fontSize: 12, bold: true, color: M });
 }
@@ -286,7 +286,7 @@ const yesno = (b) => (b ? "met" : "not met");
                  ["Effect Is Fading", "Supply-chain signal: t 3.21 in 2005–14, t 0.86 in 2015–25."],
                  ["Small-Cap Exposure", "Effect lives in smaller stocks, where real costs exceed 10 bp."],
                  ["Many Tests Run", "~20 earnings tests; pre-registration and placebos guard against luck."],
-                 ["Graph Adds Little", "GNN v2 beats the linear model, but not the same network without the graph (t 0.56)."],
+                 ["Graph Adds Little", "The GNN beats the linear model, but not the same network without the graph (t 0.56)."],
                  ["What This Means", "A strong ranking model, not yet a live strategy: long-short alpha t 1.55 after costs."]];
   cards.forEach(([h, b], i) => {
     const x = 0.4 + (i % 3) * 3.1, y = 1.4 + Math.floor(i / 3) * 1.8;
@@ -301,7 +301,7 @@ const yesno = (b) => (b ? "met" : "not met");
 {
   const s = base("What’s Next", "Three directions to push the system further",
     "IBES would give true earnings surprises. News co-mentions and shared analyst coverage are graph types documented to predict returns. Cost-aware portfolio construction could keep more of the edge.");
-  const rows = [["01", "BETTER GRAPHS", "Shared analyst coverage & news co-mentions", "Ali & Hirshleifer (2020) find connected-firm momentum through shared analysts; news co-mentions are a fast-updating graph. Both plug straight into GNN v2 as new link types."],
+  const rows = [["01", "BETTER GRAPHS", "Shared analyst coverage & news co-mentions", "Ali & Hirshleifer (2020) find connected-firm momentum through shared analysts; news co-mentions are a fast-updating graph. Both plug straight into GNN as new link types."],
                 ["02", "BETTER SIGNAL", "Analyst-consensus earnings surprises", "IBES access would turn the surprise into actual vs expected EPS, revisiting Phase 1 with a cleaner input."],
                 ["03", "BETTER EXECUTION", "Cost-aware, value-weighted portfolios", "Optimize for turnover and market impact so more of the gross edge survives in smaller stocks."]];
   rows.forEach(([n, tag, head, body], i) => {
@@ -320,7 +320,7 @@ const yesno = (b) => (b ? "met" : "not met");
   const s = pres.addSlide(); page += 1; s.background = { color: M };
   txt(s, "Thank You", { x: 0, y: 1.3, w: 10, h: 1.2, fontSize: 60, bold: true, color: W, align: "center", valign: "middle" });
   txt(s, "Questions?", { x: 0, y: 2.5, w: 10, h: 0.5, fontSize: 22, color: ROSE, align: "center", valign: "middle" });
-  [[`t ${ic["GNN v2"].t.toFixed(2)}`, "GNN v2 rank IC"], ["t 2.48", "Supply chain beyond industry"], [g.sharpe.toFixed(2), `Long-only Sharpe (EW ${ew.sharpe.toFixed(2)})`]].forEach(([a, b], i) => {
+  [[`t ${ic["GNN v2"].t.toFixed(2)}`, "GNN rank IC"], ["t 2.48", "Supply chain beyond industry"], [g.sharpe.toFixed(2), `Long-only Sharpe (EW ${ew.sharpe.toFixed(2)})`]].forEach(([a, b], i) => {
     const x = 1.5 + i * 2.4;
     s.addShape(pres.shapes.RECTANGLE, { x, y: 3.6, w: 2.1, h: 0.95, fill: { color: M }, line: { color: W, width: 1.5 } });
     txt(s, a, { x: x + 0.05, y: 3.65, w: 2.0, h: 0.5, fontSize: 22, bold: true, color: W, align: "center", valign: "middle" });
@@ -332,7 +332,7 @@ const yesno = (b) => (b ? "met" : "not met");
 // 18. Appendix --------------------------------------------------------------------------------------
 {
   const s = base("Appendix", "Reference material for Q&A");
-  const items = [["A.1", "Phase 1 earnings tests, full table"], ["A.2", "GNN v2 hyperparameters & training"], ["A.3", "Network momentum regressions"],
+  const items = [["A.1", "Phase 1 earnings tests, full table"], ["A.2", "GNN hyperparameters & training"], ["A.3", "Network momentum regressions"],
                  ["A.4", "Data audit: Revere vs NVIDIA 10-Ks"], ["A.5", "Universe & feature definitions"], ["A.6", "Code & pre-registrations on GitHub"]];
   items.forEach(([a, b], i) => {
     const x = 0.4 + (i % 2) * 4.65, y = 1.4 + Math.floor(i / 2) * 1.15;
@@ -354,7 +354,7 @@ const yesno = (b) => (b ? "met" : "not met");
 
 // A.2 -----------------------------------------------------------------------------------------------
 {
-  const s = base("A.2  GNN v2 Details", "Fixed before running; no hyperparameter search");
+  const s = base("A.2  GNN Details", "Fixed before running; no hyperparameter search");
   table(s, [["Setting", "Value"], ["Features", "r1, 3/6/12-month momentum, 12-mo volatility, log size, turnover, log B/M (+ missing flag)"],
             ["Hidden size / layers", "32 / 2 relational attention layers, residual"], ["Link types", "customer, supplier, competitor, price-similar (attention); industry (mean)"],
             ["Edge weight", "1 + revenue share / 10 where FactSet reports it"], ["Loss", "− monthly correlation with rank-transformed next-month returns"],
