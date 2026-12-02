@@ -11,8 +11,11 @@ Also data_nm/v2/index.csv (month, file, n).
 from pathlib import Path
 import numpy as np, pandas as pd
 
+import os
 ROOT = Path(__file__).resolve().parent / "data_nm"
-OUT = ROOT / "v2"
+LIVE = os.environ.get("NM_LIVE") == "1"
+SRC = ROOT.parent / "data_nm_live" if LIVE else ROOT   # panel and graphs
+OUT = SRC / "v2"
 OUT.mkdir(exist_ok=True)
 
 msf = pd.read_csv(ROOT / "raw" / "msf.csv", dtype={"date": str, "cusip": str, "hdrcusip": str})
@@ -83,8 +86,8 @@ SC = pd.concat([pd.DataFrame({"sup": cu.ia, "cus": cu.ib, "sm": cu.sm, "em": cu.
                 pd.DataFrame({"sup": su.ib, "cus": su.ia, "sm": su.sm, "em": su.em, "w": su.w})])
 CO = rev[rev.rel_type == "COMPETITOR"][["ia", "ib", "sm", "em"]]
 
-P = pd.read_csv(ROOT / "panel.csv", dtype={"month": str})
-G = np.load(ROOT / "graphs.npz")
+P = pd.read_csv(SRC / "panel.csv", dtype={"month": str})
+G = np.load(SRC / "graphs.npz")
 FEATS = ["r1", "mom12_2", "mom6_2", "mom3_0", "vol12", "logcap", "turnover", "log_bm", "bm_missing"]
 
 

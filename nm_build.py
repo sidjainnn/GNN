@@ -11,7 +11,11 @@ Everything uses information available at the end of month t. Dates stay as text.
 from pathlib import Path
 import numpy as np, pandas as pd
 
+import os
 ROOT = Path(__file__).resolve().parent / "data_nm"
+LIVE = os.environ.get("NM_LIVE") == "1"   # live mode: also build the latest month (no next-month return yet)
+OUTD = ROOT.parent / "data_nm_live" if LIVE else ROOT
+OUTD.mkdir(exist_ok=True)
 K_LEARN, WIN, MIN_OBS = 10, 36, 24
 FIRST_FORM = "2005-01"
 
@@ -66,7 +70,7 @@ print(f"Revere rows matched to two different CRSP stocks: {len(rev)}")
 
 rows, G_learn, G_econ = [], {}, {}
 first = mi[FIRST_FORM]
-for t in range(first, T - 1):
+for t in range(first, T if LIVE else T - 1):
     u = np.where(MAIN[t])[0]
     if len(u) < 100:
         continue
@@ -108,7 +112,7 @@ for t in range(first, T - 1):
     den = np.bincount(loc[src], minlength=len(u)) if len(src) else np.zeros(len(u))
     s_econ = np.where(den > 0, num / np.maximum(den, 1), np.nan)
     rows.append(pd.DataFrame({
-        "month": m, "permno": perms[u], "ret_next": R[t + 1, u], "r1": r, "mom": MOM[t, u],
+        "month": m, "permno": perms[u], "ret_next": R[t + 1, u] if t + 1 < T else np.full(len(u), np.nan), "r1": r, "mom": MOM[t, u],
         "logcap": np.log(CAP[t, u]), "large": LARGE[t, u], "sic3": sic3,
         "sig_learn": s_learn, "sig_ind": s_ind, "sig_econ": s_econ,
         "n_ind": gn - 1, "n_econ": den}))
@@ -116,8 +120,8 @@ for t in range(first, T - 1):
         print(f"  {m}: universe {len(u)}, econ links {len(e)}, stocks with econ link {(den > 0).sum()}", flush=True)
 
 P = pd.concat(rows, ignore_index=True)
-P.to_csv(ROOT / "panel.csv", index=False)
-np.savez_compressed(ROOT / "graphs.npz", perms=perms, months=np.array(months),
+P.to_csv(OUTD / "panel.csv", index=False)
+np.savez_compressed(OUTD / "graphs.npz", perms=perms, months=np.array(months),
                     learn_t=np.array(list(G_learn)), econ_t=np.array(list(G_econ)),
                     **{f"learn_{t}": v for t, v in G_learn.items()}, **{f"econ_{t}": v for t, v in G_econ.items()})
 

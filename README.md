@@ -268,6 +268,17 @@ industry-adjusted returns, traded as an industry-neutral long-short with a buffe
 predicts adjusted returns (rank IC t 3.77), but its portfolio alpha fell to 0.14%/month (t 0.87), so the
 original GNN portfolio remains our best result.
 
+Round 2 (two more tests, pre-registered with a multiple-testing correction,
+[reports/alpha_round2_preregistration.md](reports/alpha_round2_preregistration.md)):
+- **Volatility management** (scale the long-short book to about 10% annual volatility using its last 6 months):
+  Sharpe 0.29 to 0.39, max drawdown -47% to -27%, 6-factor alpha t 2.00 (bar 1.96, met barely).
+- **Direction matters:** customers' returns predict their suppliers' next-month returns (t 2.77, bar 2.24, met);
+  suppliers' returns do not predict customers' (t 0.27), the direction Cohen & Frazzini (2008) found.
+
+**Implementation:** [reports/IMPLEMENTATION.md](reports/IMPLEMENTATION.md) describes the monthly run, a live
+pipeline that scores the latest month and writes the target book, and a paper-trading log to judge the strategy on
+months the model has never seen.
+
 ![Long-short growth of $1 by model](reports/figures/v2_longshort_wealth.png)
 
 ## How we kept the tests honest

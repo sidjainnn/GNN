@@ -11,7 +11,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 ROOT = Path(__file__).resolve().parent / "data_nm"
-V2 = ROOT / "v2"
+V2 = (ROOT.parent / "data_nm_live" / "v2") if "--live" in sys.argv else ROOT / "v2"
 torch.set_num_threads(8)
 DEV = "mps" if "--cpu" not in sys.argv and torch.backends.mps.is_available() else "cpu"
 RELS = ["learned", "customer", "supplier", "competitor"]
@@ -150,6 +150,19 @@ def predict(nets, m):
         return np.mean([n_(DATA[m]).cpu().numpy() for n_ in nets], axis=0)
 
 
+if "--live" in sys.argv:
+    # Score the latest month for trading: train exactly as for a new test year (all months with a known
+    # next-month return; epochs picked on the most recent 12 of them; 5 seeds averaged).
+    latest = MONTHS[-1]
+    tr = [m for m in MONTHS if DATA[m]["ok"].sum() >= 50]
+    va = tr[-12:]; inner = [m for m in tr if m not in va]
+    _, curve = train(inner, MAXEP, 0, True, val=va)
+    ep = int(np.argmax(curve)) + 1
+    nets = [train(tr, ep, s, True)[0] for s in range(SEEDS)]
+    out = pd.DataFrame({"month": latest, "permno": DATA[latest]["permno"], "score": predict(nets, latest)})
+    out.to_csv(ROOT.parent / "data_nm_live" / "live_scores.csv", index=False)
+    print(f"live scores for {latest}: {len(out)} stocks, trained on {len(tr)} months, epochs {ep}")
+    sys.exit()
 if "--profile" in sys.argv:
     from torch.profiler import profile
     tr = [m for m in MONTHS if m < "2010-01"][:10]
@@ -187,7 +200,7 @@ for Y in YEARS:
         ep = int(np.argmax(curve)) + 1
         nets = [train(tr, ep, s, g)[0] for s in range(SEEDS)]
         preds[name] = {m: predict(nets, m) for m in te}
-        print(f"  {Y} {name}: epochs {ep} ({time.time() - t0:.0f}s)", flush=True)
+        print(f"  {Y} {name}: epochs {ep}, validation IC {max(curve):.4f} on {Y - 1} ({time.time() - t0:.0f}s)", flush=True)
     # ridge on node features + neighbor averages (alpha 1, fixed)
     Xtr = np.vstack([np.hstack([DATA[m]["X"].numpy(), DATA[m]["agg"]])[DATA[m]["ok"].numpy()] for m in tr])
     ytr = np.concatenate([DATA[m]["target"].numpy()[DATA[m]["ok"].numpy()] for m in tr])

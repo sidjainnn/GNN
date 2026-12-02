@@ -15,3 +15,5 @@ legacy/
 explore/
 .claude/
 *.npz
+reports/live/
+data_nm_live/
